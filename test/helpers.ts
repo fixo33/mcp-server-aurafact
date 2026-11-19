@@ -11,6 +11,8 @@ import type { Jwks } from "../src/auth/jwt.js";
 
 export interface TestKeys {
   jwks: Jwks;
+  /** JWK pública (con kid/alg) para servir en un JWKS local (tests e2e). */
+  publicJwk: JWK;
   privateJwk: JWK;
   kid: string;
   issuer: string;
@@ -31,6 +33,7 @@ export async function setupTestKeys(
   priv.alg = "RS256";
   return {
     jwks: createLocalJWKSet({ keys: [pub] }),
+    publicJwk: pub,
     privateJwk: priv,
     kid,
     issuer,
