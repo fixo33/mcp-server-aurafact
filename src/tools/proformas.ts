@@ -76,11 +76,7 @@ export const convertirProforma: ToolDef = {
         { proformaId: body.proformaId },
       );
     }
-    const res = await client.convertProforma(
-      ctx.token,
-      body.proformaId,
-      body.idempotencyKey ? { idempotencyKey: body.idempotencyKey } : {},
-    );
+    const res = await client.convertProforma(ctx.token, body.proformaId, body.idempotencyKey);
     return {
       summary: "Proforma convertida a factura.",
       data: { conversion: res.data ?? {} },

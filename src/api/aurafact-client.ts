@@ -309,8 +309,15 @@ export class AurafactClient {
   createProforma(token: string, body: Record<string, unknown>): Promise<ApiEnvelope<Record<string, unknown>>> {
     return this.request("POST", "/v1/proformas", token, { body });
   }
-  convertProforma(token: string, id: string, body: Record<string, unknown>): Promise<ApiEnvelope<Record<string, unknown>>> {
-    return this.request("POST", `/v1/proformas/${encodeURIComponent(id)}/convert-to-invoice`, token, { body });
+  /**
+   * `X-Idempotency-Key` via cabecera (coordinado con story 962/973: el backend
+   * la lee con `@RequestHeader`); el cuerpo se envía vacío.
+   */
+  convertProforma(token: string, id: string, idempotencyKey?: string): Promise<ApiEnvelope<Record<string, unknown>>> {
+    return this.request("POST", `/v1/proformas/${encodeURIComponent(id)}/convert-to-invoice`, token, {
+      body: {},
+      idempotencyKey,
+    });
   }
 
   // ── Recurrentes (recurring:write) ─────────────────────────────────────
