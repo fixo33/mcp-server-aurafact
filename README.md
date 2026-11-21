@@ -1,4 +1,4 @@
-# mcp-server-aurafact
+﻿# mcp-server-aurafact
 
 Servidor **MCP (Model Context Protocol)** remoto de [Aurafact](https://aurafact.com): permite usar la facturación electrónica de Ecuador directamente desde ChatGPT, Claude, Cursor, VS Code y cualquier cliente compatible con MCP.
 
@@ -123,7 +123,7 @@ Flujo OAuth 2.1 (PKCE S256 obligatorio): `register → authorize → consent →
 
 ---
 
-## Tools v1 (18 — Story 973)
+## Tools v1 (19 - Story 973 / 975)
 
 | Tool | Tipo | Scopes requeridos |
 |---|---|---|
@@ -138,9 +138,10 @@ Flujo OAuth 2.1 (PKCE S256 obligatorio): `register → authorize → consent →
 | `listar_recibidos` | read | `invoices:read` |
 | `descargar_ride` | read | `invoices:read` (URL firmada 5 min) |
 | `resumen_facturacion` | read | `stats:read` |
-| `crear_factura` | write | `invoices:write` · resuelve cliente + catálogo · `idempotencyKey` |
+| `crear_factura` | write | `invoices:write` · resuelve cliente + catálogo · `idempotencyKey` - `guardarBorrador` (Story 975) |
 | `crear_nota_credito` | write | `invoices:write` · idempotente por documento+motivo |
 | `crear_retencion` | write | `invoices:write` |
+| `emitir_borrador` | write | `invoices:write` - encola un borrador guardado (pendiente) con `X-Idempotency-Key` (Story 975) |
 | `crear_proforma` | write | `proformas:write` |
 | `convertir_proforma` | write | `proformas:write` + `invoices:write` |
 | `crear_recurrente` | write | `recurring:write` |

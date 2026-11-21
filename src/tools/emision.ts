@@ -10,6 +10,8 @@ import { BusinessError, IVA_A_CODIGO_TARIFA, WRITE_ANNOTATIONS } from "./types.j
  *  2. resuelve ítems por `codigo` del catálogo (precio + codigoTarifa)
  *  3. mapea `iva` legible → `codigoTarifa` del SRI (7 casos)
  *  4. POST /v1/invoices con `X-Idempotency-Key`
+ * Story 975: `guardarBorrador` envía `emitir:false` (guarda sin enviar al SRI);
+ *  `emitir_borrador` encola el borrador guardado vía `POST /v1/documents/{id}/retry`.
  */
 
 const ItemSchema = z.object({
@@ -37,8 +39,8 @@ export const crearFactura: ToolDef = {
   name: "crear_factura",
   title: "Emitir factura electrónica / Issue an electronic invoice",
   description:
-    "Emite una factura electrónica (SRI Ecuador). La emisión es asíncrona: devuelve `claveAcceso` y `estado`; usa consultar_documento para verificar la autorización. Resuelve cliente por `identificacion` e ítems por `codigo` de catálogo (no infieras precios). Confirma con el usuario si el monto supera su umbral habitual. " +
-    "Issues an Ecuador SRI invoice; async emission with idempotencyKey support.",
+    "Emite una factura electrónica (SRI Ecuador). La emisión es asíncrona: devuelve `claveAcceso` y `estado`; usa consultar_documento para verificar la autorización. Resuelve cliente por `identificacion` e ítems por `codigo` de catálogo (no infieras precios). Con `guardarBorrador: true` NO se envía al SRI: guarda un borrador (estado pendiente) que se emite luego con emitir_borrador. Confirma con el usuario si el monto supera su umbral habitual. " +
+    "Issues an Ecuador SRI invoice; async emission with idempotencyKey support. guardarBorrador=true saves as draft without SRI submission.",
   inputSchema: {
     cliente: z
       .object({
@@ -53,6 +55,11 @@ export const crearFactura: ToolDef = {
     items: z.array(ItemSchema).min(1).max(50),
     formaPago: FormaPagoSchema.optional(),
     email: z.string().optional().describe("Si se envía, el RIDE se manda a este correo tras autorizar."),
+    guardarBorrador: z
+      .boolean()
+      .optional()
+      .default(false)
+      .describe("true = guarda como borrador (pendiente, NO se envía al SRI); emítelo luego con `emitir_borrador`. Default false = emite directo."),
     idempotencyKey: z.string().optional().describe("Evita duplicados en reintentos (cache 24 h)."),
   },
   annotations: { ...WRITE_ANNOTATIONS, idempotentHint: true },
@@ -70,6 +77,7 @@ export const crearFactura: ToolDef = {
       items: ItemArgs[];
       formaPago?: FormaPagoArgs;
       email?: string;
+      guardarBorrador?: boolean;
       idempotencyKey?: string;
     };
 
@@ -98,11 +106,16 @@ export const crearFactura: ToolDef = {
         items,
         ...(formasPago ? { formasPago } : {}),
         ...(body.email ? { email: body.email } : {}),
+        // Story 975: guardarBorrador → emitir:false (el backend guarda el
+        // borrador sin encolar al SRI). Sin el flag no se envía el campo.
+        ...(body.guardarBorrador ? { emitir: false } : {}),
       },
       body.idempotencyKey,
     );
     return {
-      summary: "Factura emitida (asíncrona); usa consultar_documento para verificar la autorización.",
+      summary: body.guardarBorrador
+        ? "Factura guardada como borrador (pendiente; NO enviada al SRI). Revisa su contenido y emítela con emitir_borrador cuando el usuario lo confirme."
+        : "Factura emitida (asíncrona); usa consultar_documento para verificar la autorización.",
       data: { emision: res.data ?? {} },
     };
   },
@@ -262,3 +275,29 @@ async function resolveItem(
     codigoTarifa,
   };
 }
+
+// ── Story 975: emitir un borrador guardado ──────────────────────────────────
+
+export const emitirBorrador: ToolDef = {
+  name: "emitir_borrador",
+  title: "Emitir un borrador guardado / Issue a saved draft",
+  description:
+    "Encola hacia el SRI un comprobante guardado como borrador (estado pendiente): crea con crear_factura y guardarBorrador=true, o fue guardado desde la web. El borrador ya debe existir; esta tool NO lo edita. La emisión es real y fiscal (se envía al SRI): confirma SIEMPRE con el usuario antes de ejecutar. Devuelve estado en_procesamiento; verifica con consultar_documento. " +
+    "Queues a saved draft (pendiente) for SRI processing; the draft must already exist; confirm with the user first.",
+  inputSchema: {
+    id: z
+      .string()
+      .describe("Id del borrador (lo devuelve crear_factura con guardarBorrador, o lo encuentras con listar_recientes estado='borrador')."),
+    idempotencyKey: z.string().optional().describe("Evita re-encolar dos veces en reintentos (cache 24 h)."),
+  },
+  annotations: { ...WRITE_ANNOTATIONS, idempotentHint: true },
+  requiredScopes: ["invoices:write"],
+  async handler(args, ctx, client): Promise<ToolResult> {
+    const body = args as { id: string; idempotencyKey?: string };
+    const res = await client.retryDocument(ctx.token, body.id, body.idempotencyKey);
+    return {
+      summary: "Borrador encolado hacia el SRI (asíncrono); usa consultar_documento para verificar la autorización.",
+      data: { emision: res.data ?? {} },
+    };
+  },
+};

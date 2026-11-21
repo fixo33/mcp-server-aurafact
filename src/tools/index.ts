@@ -9,7 +9,7 @@ import { buscarProducto, crearProducto } from "./productos.js";
 import { consultarRuc } from "./sri.js";
 import { consultarDocumento, descargarRide, listarRecibidos, listarRecientes } from "./documentos.js";
 import { resumenFacturacion } from "./estadisticas.js";
-import { crearFactura, crearNotaCredito, crearRetencion } from "./emision.js";
+import { crearFactura, crearNotaCredito, crearRetencion, emitirBorrador } from "./emision.js";
 import { anularFactura } from "./anulacion.js";
 import { convertirProforma, crearProforma } from "./proformas.js";
 import { crearRecurrente } from "./recurrentes.js";
@@ -18,7 +18,7 @@ import { crearRecurrente } from "./recurrentes.js";
 export const SCOPES_ERROR_CODE = -32003;
 export const SCOPES_ERROR = "SCOPE_INSUFICIENTE" as const;
 
-/** Registro de tools (18 — Story 973 / README); orden del catálogo. */
+/** Registro de tools (19 — Story 973 / 975); orden del catálogo. */
 export const ALL_TOOLS: ToolDef[] = [
   perfilEmisor,
   buscarCliente,
@@ -34,6 +34,7 @@ export const ALL_TOOLS: ToolDef[] = [
   crearFactura,
   crearNotaCredito,
   crearRetencion,
+  emitirBorrador,
   crearProforma,
   convertirProforma,
   crearRecurrente,
@@ -47,6 +48,7 @@ export const WRITE_TOOLS = new Set([
   "crear_factura",
   "crear_nota_credito",
   "crear_retencion",
+  "emitir_borrador",
   "crear_proforma",
   "convertir_proforma",
   "crear_recurrente",

@@ -40,13 +40,18 @@ export const listarRecientes: ToolDef = {
   name: "listar_recientes",
   title: "Listar comprobantes recientes / List recent documents",
   description:
-    "Lista los documentos emitidos con filtros por fecha, tipo y estado. Resultado paginado y recortado a 10 ítems por página. " +
+    "Lista los documentos emitidos con filtros por fecha, tipo y estado (incluye borradores/pendientes, Story 975). Resultado paginado y recortado a 10 ítems por página. " +
     "Lists issued documents with pagination.",
   inputSchema: {
     desde: z.string().optional().describe("Fecha desde (YYYY-MM-DD)."),
     hasta: z.string().optional().describe("Fecha hasta (YYYY-MM-DD)."),
-    tipo: z.string().optional().describe("tipoDocumento SRI: 01 factura, 04 nota de crédito, 05 retención."),
-    estado: z.enum(["en_procesamiento", "autorizado", "no_autorizado", "anulado"]).optional(),
+    tipo: z.string().optional().describe("tipoDocumento SRI: 01 factura, 04 nota de crédito, 07 retención."),
+    estado: z
+      .enum(["pendiente", "borrador", "en_procesamiento", "autorizado", "no_autorizado", "anulado", "error"])
+      .optional()
+      .describe(
+        "`pendiente`/`borrador` = borradores guardados sin emitir (Story 975); `en_procesamiento` en tránsito al SRI; `autorizado`, `error` (rechazado), `anulado`.",
+      ),
     identificacion: z.string().optional().describe("Identificación del cliente."),
     limite: z.number().int().min(1).max(MAX_ITEMS).optional().default(MAX_ITEMS),
   },

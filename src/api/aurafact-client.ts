@@ -296,6 +296,21 @@ export class AurafactClient {
     return this.request("POST", "/v1/invoices", token, { body, idempotencyKey });
   }
 
+  /**
+   * `POST /v1/documents/{id}/retry` — Story 975: emite un borrador guardado
+   * (pendiente) o reintenta un documento en error / en procesamiento.
+   */
+  retryDocument(
+    token: string,
+    id: string,
+    idempotencyKey?: string,
+  ): Promise<ApiEnvelope<Record<string, unknown>>> {
+    return this.request("POST", `/v1/documents/${encodeURIComponent(id)}/retry`, token, {
+      body: {},
+      idempotencyKey,
+    });
+  }
+
   // ── Proformas (proformas:read/write [+ invoices:write al convertir]) ──
   listProformas(
     token: string,
