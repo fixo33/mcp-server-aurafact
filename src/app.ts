@@ -116,7 +116,9 @@ export function createApp(deps: AppDeps = buildDeps()): Express {
       .catch((err) => {
         metrics.incrementAuthFailure();
         const detail = err instanceof InvalidTokenError ? err.message : "token verification failed";
-        logger.warn({ requestId, kind: "invalid-token", detail }, "401 token inválido");
+        const cause = err instanceof InvalidTokenError ? err.causeCode : "other";
+        const kid = err instanceof InvalidTokenError ? err.kid : undefined;
+        logger.warn({ requestId, kind: "invalid-token", cause, kid, detail }, "401 token inválido");
         res
           .status(401)
           .set("WWW-Authenticate", wwwAuthenticate(cfg, "invalid_token"))
