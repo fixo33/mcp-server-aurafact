@@ -99,10 +99,12 @@ describe("e2e MCP con JWKS local (Story 972)", () => {
     expect(listRes.status).toBe(200);
     const listPayload = parseSsePayloads(listRes.text).at(-1) as { result: { tools: Array<{ name: string }> } };
     const names = listPayload.result.tools.map((t) => t.name);
-    expect(names.length).toBe(19);
+    expect(names.length).toBe(21);
     expect(names).toContain("perfil_emisor");
     expect(names).toContain("crear_factura");
     expect(names).toContain("emitir_borrador");
+    expect(names).toContain("editar_borrador");
+    expect(names).toContain("eliminar_borrador");
 
     // 3. tools/call perfil_emisor (propaga el JWT al REST mockeado)
     const callRes = await agent

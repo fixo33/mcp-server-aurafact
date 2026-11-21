@@ -123,7 +123,7 @@ Flujo OAuth 2.1 (PKCE S256 obligatorio): `register → authorize → consent →
 
 ---
 
-## Tools v1 (19 - Story 973 / 975)
+## Tools v1 (21 - Story 973 / 975 / 976)
 
 | Tool | Tipo | Scopes requeridos |
 |---|---|---|
@@ -142,6 +142,8 @@ Flujo OAuth 2.1 (PKCE S256 obligatorio): `register → authorize → consent →
 | `crear_nota_credito` | write | `invoices:write` · idempotente por documento+motivo |
 | `crear_retencion` | write | `invoices:write` |
 | `emitir_borrador` | write | `invoices:write` - encola un borrador guardado (pendiente) con `X-Idempotency-Key` (Story 975) |
+| `editar_borrador` | write | `invoices:write` - edita un borrador (pendiente, NO emitido); payload completo como `crear_factura`, recalcula totales (Story 976) |
+| `eliminar_borrador` | write · destructive | `invoices:write` - soft-delete de un borrador pendiente (Story 976) · confirmar con el usuario |
 | `crear_proforma` | write | `proformas:write` |
 | `convertir_proforma` | write | `proformas:write` + `invoices:write` |
 | `crear_recurrente` | write | `recurring:write` |

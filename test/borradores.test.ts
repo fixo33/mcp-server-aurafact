@@ -157,3 +157,107 @@ describe("listar_recientes estados borrador (Story 975)", () => {
     expect(get!.url.searchParams.get("estado")).toBe("pendiente");
   });
 });
+
+// ── Story 976: editar y eliminar borradores ─────────────────────────────────
+
+const CLIENTE = { tipoIdentificacion: "04", identificacion: "1792645831001", razonSocial: "CLIENTE S.A." };
+const ITEMS = [{ descripcion: "Soporte técnico", cantidad: "2", precioUnitario: "25.00", iva: "15" }];
+
+describe("editar_borrador (Story 976)", () => {
+  it("llama PUT /v1/documents/{id}/update con cliente + items resueltos", async () => {
+    const fetchMock = mockRouteFetch({
+      "/v1/clients/1792645831001": {
+        body: { status: "success", data: { tipoIdentificacion: "04", identificacion: "1792645831001", razonSocial: "CLIENTE S.A." } },
+      },
+      "/v1/documents/D-1/update": {
+        body: { status: "success", data: { id: "D-1", estado: "pendiente", secuencial: "001-002-XXX1" } },
+      },
+    });
+    const client = new AurafactClient(BASE, fetchMock);
+
+    const res = await callTool(
+      "editar_borrador",
+      { id: "D-1", cliente: CLIENTE, items: ITEMS, formaPago: { codigo: "20", plazo: 15, unidadTiempo: "dias" } },
+      ctx,
+      client,
+    );
+
+    expect(res.isError).toBeFalsy();
+    expect(res.summary).toContain("Borrador actualizado");
+    expect(res.summary).toContain("emitir_borrador");
+    const put = fetchMock.calls.find((c) => c.url.pathname === "/v1/documents/D-1/update");
+    expect(put).toBeDefined();
+    expect(put!.method).toBe("PUT");
+    const body = JSON.parse(String(put!.init.body)) as { tipoDocumento: string; cliente: Record<string, unknown>; items: Array<Record<string, unknown>>; formasPago?: Array<Record<string, unknown>> };
+    expect(body.tipoDocumento).toBe("01");
+    expect(body.cliente).toMatchObject({ identificacion: "1792645831001" });
+    expect(body.items[0]).toMatchObject({ descripcion: "Soporte técnico", cantidad: "2", precioUnitario: "25.00", codigoTarifa: "4" });
+    expect(body.formasPago).toHaveLength(1);
+  });
+
+  it("sin cliente o sin items rechaza con borrador_incompleto", async () => {
+    const fetchMock = mockRouteFetch({});
+    const client = new AurafactClient(BASE, fetchMock);
+
+    await expect(
+      callTool("editar_borrador", { id: "D-1", items: ITEMS }, ctx, client),
+    ).rejects.toMatchObject({ name: "BusinessError", codeName: "borrador_incompleto" });
+
+    await expect(
+      callTool("editar_borrador", { id: "D-1", cliente: CLIENTE }, ctx, client),
+    ).rejects.toMatchObject({ name: "BusinessError", codeName: "borrador_incompleto" });
+
+    // Nada se envió al REST
+    expect(fetchMock.calls.length).toBe(0);
+  });
+
+  it("propaga el 409 del REST cuando el documento no es un borrador", async () => {
+    const fetchMock = mockRouteFetch({
+      "/v1/clients/1792645831001": {
+        body: { status: "success", data: { identificacion: "1792645831001" } },
+      },
+      "/v1/documents/D-1/update": {
+        status: 409,
+        body: { status: "error", code: "invalid_state", message: "El documento no puede editarse en su estado actual" },
+      },
+    });
+    const client = new AurafactClient(BASE, fetchMock);
+
+    await expect(
+      callTool("editar_borrador", { id: "D-1", cliente: CLIENTE, items: ITEMS }, ctx, client),
+    ).rejects.toMatchObject({ apiError: { code: "invalid_state", status: 409 } });
+  });
+});
+
+describe("eliminar_borrador (Story 976)", () => {
+  it("llama DELETE /v1/documents/{id}", async () => {
+    const fetchMock = mockRouteFetch({
+      "/v1/documents/D-1": {
+        body: { status: "success", data: { id: "D-1", estado: "eliminado" } },
+      },
+    });
+    const client = new AurafactClient(BASE, fetchMock);
+
+    const res = await callTool("eliminar_borrador", { id: "D-1" }, ctx, client);
+
+    expect(res.isError).toBeFalsy();
+    expect(res.summary).toContain("eliminado");
+    const del = fetchMock.calls.find((c) => c.url.pathname === "/v1/documents/D-1");
+    expect(del).toBeDefined();
+    expect(del!.method).toBe("DELETE");
+  });
+
+  it("propaga el 404 del REST cuando el borrador es ajeno", async () => {
+    const fetchMock = mockRouteFetch({
+      "/v1/documents/D-X": {
+        status: 404,
+        body: { status: "error", code: "not_found", message: "Documento no encontrado: D-X" },
+      },
+    });
+    const client = new AurafactClient(BASE, fetchMock);
+
+    await expect(callTool("eliminar_borrador", { id: "D-X" }, ctx, client)).rejects.toMatchObject({
+      apiError: { code: "not_found", status: 404 },
+    });
+  });
+});

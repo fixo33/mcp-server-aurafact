@@ -311,6 +311,27 @@ export class AurafactClient {
     });
   }
 
+  /**
+   * `PUT /v1/documents/{id}/update` — Story 976: edita un borrador (pendiente,
+   * no emitido). El payload es el mismo DTO de emisión (cliente + items); el
+   * backend reconstruye y recalcula el documento completo.
+   */
+  updateDocument(
+    token: string,
+    id: string,
+    body: Record<string, unknown>,
+  ): Promise<ApiEnvelope<Record<string, unknown>>> {
+    return this.request("PUT", `/v1/documents/${encodeURIComponent(id)}/update`, token, { body });
+  }
+
+  /**
+   * `DELETE /v1/documents/{id}` — Story 976: elimina un borrador (soft-delete;
+   * solo pendiente, no emitido).
+   */
+  deleteDocument(token: string, id: string): Promise<ApiEnvelope<Record<string, unknown>>> {
+    return this.request("DELETE", `/v1/documents/${encodeURIComponent(id)}`, token, { body: {} });
+  }
+
   // ── Proformas (proformas:read/write [+ invoices:write al convertir]) ──
   listProformas(
     token: string,

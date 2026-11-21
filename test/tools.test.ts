@@ -16,8 +16,8 @@ const ctx: AuthContext = {
 const BASE = "http://api.test";
 
 describe("registro de tools (Story 973)", () => {
-  it("registra las 19 tools con nombre único y scopes requeridos (Story 975: +emitir_borrador)", () => {
-    expect(ALL_TOOLS.length).toBe(19);
+  it("registra las 21 tools con nombre único y scopes requeridos (Story 976: +editar_borrador, +eliminar_borrador)", () => {
+    expect(ALL_TOOLS.length).toBe(21);
     const names = ALL_TOOLS.map((t) => t.name);
     expect(new Set(names).size).toBe(ALL_TOOLS.length);
     for (const tool of ALL_TOOLS) {
@@ -31,6 +31,8 @@ describe("registro de tools (Story 973)", () => {
     expect(WRITE_TOOLS.has("anular_factura")).toBe(true);
     expect(WRITE_TOOLS.has("crear_proforma")).toBe(true);
     expect(WRITE_TOOLS.has("emitir_borrador")).toBe(true);
+    expect(WRITE_TOOLS.has("editar_borrador")).toBe(true);
+    expect(WRITE_TOOLS.has("eliminar_borrador")).toBe(true);
     expect(WRITE_TOOLS.has("perfil_emisor")).toBe(false);
     expect(WRITE_TOOLS.has("consultar_ruc")).toBe(false);
   });

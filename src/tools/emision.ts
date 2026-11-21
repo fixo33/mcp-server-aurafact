@@ -35,6 +35,19 @@ function numero(valor: string): number {
   return Number.parseFloat(valor || "0");
 }
 
+/** Esquema del cliente (compartido por crear_factura y editar_borrador, Story 976). */
+const ClienteSchema = z
+  .object({
+    identificacion: z.string().optional().describe("RUC (13) o cédula (10) si ya existe en el catálogo."),
+    tipoIdentificacion: z.string().length(2).optional(),
+    razonSocial: z.string().optional(),
+    direccion: z.string().optional(),
+    email: z.string().email().optional(),
+    telefono: z.string().optional(),
+  })
+  .describe("Usa `identificacion` si ya existe; si no, envía los datos completos.");
+type ClienteArgs = z.infer<typeof ClienteSchema>;
+
 export const crearFactura: ToolDef = {
   name: "crear_factura",
   title: "Emitir factura electrónica / Issue an electronic invoice",
@@ -42,16 +55,7 @@ export const crearFactura: ToolDef = {
     "Emite una factura electrónica (SRI Ecuador). La emisión es asíncrona: devuelve `claveAcceso` y `estado`; usa consultar_documento para verificar la autorización. Resuelve cliente por `identificacion` e ítems por `codigo` de catálogo (no infieras precios). Con `guardarBorrador: true` NO se envía al SRI: guarda un borrador (estado pendiente) que se emite luego con emitir_borrador. Confirma con el usuario si el monto supera su umbral habitual. " +
     "Issues an Ecuador SRI invoice; async emission with idempotencyKey support. guardarBorrador=true saves as draft without SRI submission.",
   inputSchema: {
-    cliente: z
-      .object({
-        identificacion: z.string().optional().describe("RUC (13) o cédula (10) si ya existe en el catálogo."),
-        tipoIdentificacion: z.string().length(2).optional(),
-        razonSocial: z.string().optional(),
-        direccion: z.string().optional(),
-        email: z.string().email().optional(),
-        telefono: z.string().optional(),
-      })
-      .describe("Usa `identificacion` si ya existe; si no, envía los datos completos."),
+    cliente: ClienteSchema,
     items: z.array(ItemSchema).min(1).max(50),
     formaPago: FormaPagoSchema.optional(),
     email: z.string().optional().describe("Si se envía, el RIDE se manda a este correo tras autorizar."),
@@ -66,14 +70,7 @@ export const crearFactura: ToolDef = {
   requiredScopes: ["invoices:write"],
   async handler(args, ctx, client): Promise<ToolResult> {
     const body = args as {
-      cliente: {
-        identificacion?: string;
-        tipoIdentificacion?: string;
-        razonSocial?: string;
-        direccion?: string;
-        email?: string;
-        telefono?: string;
-      };
+      cliente: ClienteArgs;
       items: ItemArgs[];
       formaPago?: FormaPagoArgs;
       email?: string;
@@ -275,6 +272,96 @@ async function resolveItem(
     codigoTarifa,
   };
 }
+
+// ── Story 976: editar y eliminar borradores ─────────────────────────────────
+
+export const editarBorrador: ToolDef = {
+  name: "editar_borrador",
+  title: "Editar un borrador guardado / Edit a saved draft",
+  description:
+    "Edita un borrador existente (estado pendiente, NO emitido): reemplaza su contenido y recalcula totales. El borrador se reconstruye COMPLETO: envía cliente + items con el mismo shape de crear_factura (envía el contenido íntegro, no un delta). Solo sirve para borradores: un documento ya emitido o en el SRI devuelve 409 invalid_state. NO emite nada: tras editar, emite con emitir_borrador cuando el usuario lo confirme. " +
+    "Edits a saved draft (pendiente, not issued) with the same payload shape as crear_factura; does not issue it — use emitir_borrador afterwards.",
+  inputSchema: {
+    id: z
+      .string()
+      .describe("Id del borrador (lo devuelve crear_factura con guardarBorrador, o lo encuentras con listar_recientes estado='borrador')."),
+    cliente: ClienteSchema.optional().describe("Datos del cliente (mismo shape de crear_factura)."),
+    items: z.array(ItemSchema).optional().describe("Ítems del borrador (mismo shape de crear_factura)."),
+    formaPago: FormaPagoSchema.optional(),
+    email: z.string().optional().describe("Si se envía, el RIDE se manda a este correo al autorizar la emisión."),
+  },
+  annotations: { ...WRITE_ANNOTATIONS, idempotentHint: true },
+  requiredScopes: ["invoices:write"],
+  async handler(args, ctx, client): Promise<ToolResult> {
+    const body = args as {
+      id: string;
+      cliente?: ClienteArgs;
+      items?: ItemArgs[];
+      formaPago?: FormaPagoArgs;
+      email?: string;
+    };
+    if (!body.cliente || !body.items || body.items.length === 0) {
+      throw new BusinessError(
+        "borrador_incompleto",
+        "Para editar el borrador envía su contenido completo: `cliente` + `items` (mismo shape que crear_factura).",
+        "Consulta el borrador con consultar_documento, arma el payload íntegro y reenvía la edición.",
+        { id: body.id },
+      );
+    }
+
+    const cliente = body.cliente.identificacion
+      ? await resolveCliente(ctx.token, body.cliente.identificacion, client)
+      : { tipoIdentificacion: body.cliente.tipoIdentificacion, identificacion: body.cliente.identificacion, razonSocial: body.cliente.razonSocial, direccion: body.cliente.direccion, email: body.cliente.email, telefono: body.cliente.telefono };
+    const items = await Promise.all(body.items.map((item) => resolveItem(ctx.token, item, client)));
+    const total = items.reduce((sum, item) => sum + numero(item.cantidad) * numero(item.precioUnitario), 0);
+    const formasPago = body.formaPago
+      ? [
+          {
+            codigo: body.formaPago.codigo,
+            total: total.toFixed(2),
+            plazo: body.formaPago.plazo,
+            unidadTiempo: body.formaPago.unidadTiempo,
+          },
+        ]
+      : undefined;
+
+    const res = await client.updateDocument(ctx.token, body.id, {
+      tipoDocumento: "01",
+      cliente,
+      items,
+      ...(formasPago ? { formasPago } : {}),
+      ...(body.email ? { email: body.email } : {}),
+    });
+    return {
+      summary:
+        "Borrador actualizado (pendiente; NO enviado al SRI). Emítelo con emitir_borrador cuando el usuario lo confirme.",
+      data: { borrador: res.data ?? {} },
+    };
+  },
+};
+
+export const eliminarBorrador: ToolDef = {
+  name: "eliminar_borrador",
+  title: "Eliminar un borrador / Delete a draft",
+  description:
+    "Elimina un borrador (estado pendiente, NO emitido). Es un borrado lógico: el borrador deja de existir para el usuario y no puede recuperarse desde el asistente. Solo sirve para borradores: un documento ya emitido o en el SRI devuelve 409 invalid_state. Confirma SIEMPRE con el usuario antes de ejecutar. " +
+    "Soft-deletes a pending draft (not issued); confirm with the user first.",
+  inputSchema: {
+    id: z
+      .string()
+      .describe("Id del borrador (lo devuelve crear_factura con guardarBorrador, o lo encuentras con listar_recientes estado='borrador')."),
+  },
+  annotations: { ...WRITE_ANNOTATIONS, destructiveHint: true },
+  requiredScopes: ["invoices:write"],
+  async handler(args, ctx, client): Promise<ToolResult> {
+    const body = args as { id: string };
+    const res = await client.deleteDocument(ctx.token, body.id);
+    return {
+      summary: "Borrador eliminado (borrado lógico); ya no aparecerá en listar_recientes.",
+      data: { borrador: res.data ?? {} },
+    };
+  },
+};
 
 // ── Story 975: emitir un borrador guardado ──────────────────────────────────
 
