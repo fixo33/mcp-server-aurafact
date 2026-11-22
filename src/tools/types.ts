@@ -74,8 +74,12 @@ export class BusinessError extends Error {
 /** Máximo de ítems por página que una tool devuelve (respuesta ≤ 8 KB). */
 export const MAX_ITEMS = 10;
 
-/** Porcentaje de IVA legible → `codigoTarifa` del SRI (Story 973: 7 casos). */
-export const IVA_A_CODIGO_TARIFA: Record<string, string> = {
+/** Porcentaje de IVA legible → `codigoTarifa` del SRI (Story 973: 7 casos).
+ *  Story 977: vocabulario canonico compartido — el token `IvaLegible` es el
+ *  mismo que el backend expone en `ivaLegible` del catálogo de productos. */
+export type IvaLegible = "0" | "5" | "12" | "14" | "15" | "exento" | "no_objeto";
+
+export const IVA_A_CODIGO_TARIFA: Record<IvaLegible, string> = {
   "0": "0",
   "5": "8",
   "12": "2",
@@ -83,6 +87,24 @@ export const IVA_A_CODIGO_TARIFA: Record<string, string> = {
   "15": "4",
   exento: "7",
   no_objeto: "6",
+};
+
+/** Mapa inverso, derivado del anterior (una sola fuente de verdad, Story 977):
+ *  codigoTarifa SRI → token legible. NO agregar entradas sueltas aquí. */
+export const CODIGO_TARIFA_A_IVA: Record<string, IvaLegible> = Object.fromEntries(
+  Object.entries(IVA_A_CODIGO_TARIFA).map(([iva, codigo]) => [codigo, iva as IvaLegible]),
+);
+
+/** Porcentaje numérico por token legible; exento/no_objeto no aplican tarifa (0)
+ *  y la distinción vive en el token (Story 977). */
+export const PORCENTAJE_IVA: Record<IvaLegible, number> = {
+  "0": 0,
+  "5": 5,
+  "12": 12,
+  "14": 14,
+  "15": 15,
+  exento: 0,
+  no_objeto: 0,
 };
 
 /** Annotations estándar para tools de lectura. */

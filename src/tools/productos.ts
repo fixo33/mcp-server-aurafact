@@ -1,15 +1,37 @@
 import { z } from "zod";
 import type { ToolDef, ToolResult } from "./types.js";
-import { BusinessError, IVA_A_CODIGO_TARIFA, MAX_ITEMS, READ_ONLY_ANNOTATIONS, WRITE_ANNOTATIONS } from "./types.js";
+import {
+  BusinessError,
+  CODIGO_TARIFA_A_IVA,
+  IVA_A_CODIGO_TARIFA,
+  MAX_ITEMS,
+  PORCENTAJE_IVA,
+  READ_ONLY_ANNOTATIONS,
+  WRITE_ANNOTATIONS,
+  type IvaLegible,
+} from "./types.js";
 
 /** `buscar_producto` / `crear_producto` — scopes `products:read` / `products:write`. */
+
+/**
+ * Story 977: normaliza el IVA del producto para que el agente no confunda
+ * el código SRI con el porcentaje. Prioridad: `ivaLegible` del backend →
+ * derivado de `codigoTarifa` (backend antiguo) → sin cambio (IVA no reconocido).
+ * `codigoTarifa` se conserva intacto (compatibilidad).
+ */
+function normalizarIvaProducto(item: Record<string, unknown>): Record<string, unknown> {
+  const delCatalogo = CODIGO_TARIFA_A_IVA[String(item["codigoTarifa"] ?? "")];
+  const ivaLegible = (item["ivaLegible"] ?? delCatalogo) as IvaLegible | undefined;
+  const porcentaje = ivaLegible && ivaLegible in PORCENTAJE_IVA ? PORCENTAJE_IVA[ivaLegible] : null;
+  return { ...item, iva: ivaLegible ?? item["iva"], porcentaje };
+}
 
 export const buscarProducto: ToolDef = {
   name: "buscar_producto",
   title: "Buscar producto / Search a product",
   description:
-    "Busca productos del catálogo por texto o código exacto. El resultado incluye `codigoTarifa` del IVA ya resuelto. " +
-    "Search products by text or exact code; results include resolved IVA tariff code.",
+    "Busca productos del catálogo por texto o código exacto. El resultado incluye `iva` legible (0, 5, 12, 14, 15, exento, no_objeto) y `porcentaje`; usa `iva` al crear documentos. `codigoTarifa` es el código interno del SRI y NO es el porcentaje. " +
+    "Search products by text or exact code; results include readable `iva` and `porcentaje` — use `iva` when creating documents; `codigoTarifa` is the internal SRI tariff code (NOT the percentage).",
   inputSchema: {
     texto: z.string().optional().describe("Texto libre de búsqueda (descripción)."),
     codigo: z.string().optional().describe("Código exacto del producto."),
@@ -26,7 +48,7 @@ export const buscarProducto: ToolDef = {
       limit: query.limite ?? MAX_ITEMS,
     });
     const data = res.data ?? [];
-    const items = Array.isArray(data) ? data : [data];
+    const items = (Array.isArray(data) ? data : [data]).map(normalizarIvaProducto);
     if (items.length === 0) {
       throw new BusinessError(
         "producto_no_encontrado",
@@ -45,7 +67,7 @@ export const crearProducto: ToolDef = {
   name: "crear_producto",
   title: "Crear producto / Create a product",
   description:
-    "Crea un producto o servicio en el catálogo del emisor. El IVA se expresa legible (0, 5, 12, 14, 15, exento, no_objeto) y se traduce a codigoTarifa del SRI. " +
+    "Crea un producto o servicio en el catálogo del emisor. El IVA se expresa legible (0, 5, 12, 14, 15, exento, no_objeto) y el backend lo traduce a codigoTarifa del SRI. " +
     "Creates a catalog product; IVA is given as a readable percentage.",
   inputSchema: {
     codigo: z.string().min(1).describe("Código único del producto."),
@@ -64,14 +86,23 @@ export const crearProducto: ToolDef = {
       tipoProducto: string;
       iva?: "0" | "5" | "12" | "14" | "15" | "exento" | "no_objeto";
     };
+    // Story 977: el backend publicapi espera `iva` legible (PublicProductoRequest);
+    // envía el token tal cual y el backend lo canoniza (toCodigoTarifa → toIva).
     const iva = body.iva ?? "15";
-    const codigoTarifa = IVA_A_CODIGO_TARIFA[iva];
+    if (!(iva in IVA_A_CODIGO_TARIFA)) {
+      throw new BusinessError(
+        "iva_invalido",
+        `El porcentaje de IVA '${iva}' no es válido.`,
+        "Usa uno de: 0, 5, 12, 14, 15, exento, no_objeto.",
+        { iva },
+      );
+    }
     const res = await client.createProduct(ctx.token, {
       codigo: body.codigo,
       descripcion: body.descripcion,
       precio: body.precio,
       tipoProducto: body.tipoProducto,
-      codigoTarifa,
+      iva,
     });
     return {
       summary: `Producto ${body.codigo} creado.`,

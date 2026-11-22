@@ -1,14 +1,16 @@
 import { z } from "zod";
 import type { AurafactClient } from "../api/aurafact-client.js";
 import type { ToolDef, ToolResult } from "./types.js";
-import { BusinessError, IVA_A_CODIGO_TARIFA, WRITE_ANNOTATIONS } from "./types.js";
+import { BusinessError, CODIGO_TARIFA_A_IVA, IVA_A_CODIGO_TARIFA, WRITE_ANNOTATIONS } from "./types.js";
 
 /**
  * `crear_factura` / `crear_nota_credito` / `crear_retencion` — scope
  * `invoices:write`. Pipeline de Story 973:
  *  1. resuelve cliente (`identificacion` → GET /v1/clients/{id})
  *  2. resuelve ítems por `codigo` del catálogo (precio + codigoTarifa)
- *  3. mapea `iva` legible → `codigoTarifa` del SRI (7 casos)
+ *  3. resuelve el IVA del ítem (Story 977): explícito > catálogo
+ *     (`ivaLegible` del producto) > default "15"; mapea el token legible →
+ *     `codigoTarifa` del SRI (7 casos)
  *  4. POST /v1/invoices con `X-Idempotency-Key`
  * Story 975: `guardarBorrador` envía `emitir:false` (guarda sin enviar al SRI);
  *  `emitir_borrador` encola el borrador guardado vía `POST /v1/documents/{id}/retry`.
@@ -20,7 +22,10 @@ const ItemSchema = z.object({
   cantidad: z.string().regex(/^\d+(\.\d{1,6})?$/).describe("Cantidad decimal, p. ej. `3.50`."),
   precioUnitario: z.string().regex(/^\d+(\.\d{1,6})?$/).optional().describe("Requerido si no se envía `codigo`."),
   descuento: z.string().regex(/^\d+(\.\d{1,6})?$/).optional().default("0.00"),
-  iva: z.enum(["0", "5", "12", "14", "15", "exento", "no_objeto"]).optional().default("15"),
+  // Story 977: sin default aquí — si el ítem omite `iva` se usa el IVA legible
+  // del catálogo (producto resuelto por `codigo`) y, si no hay, "15".
+  // Ver prioridad documentada en resolveItem.
+  iva: z.enum(["0", "5", "12", "14", "15", "exento", "no_objeto"]).optional(),
 });
 type ItemArgs = z.infer<typeof ItemSchema>;
 
@@ -220,27 +225,17 @@ async function resolveItem(
   item: ItemArgs,
   client: AurafactClient,
 ): Promise<{ cantidad: string; precioUnitario: string; [key: string]: unknown }> {
-  const iva = item.iva ?? "15";
-  const codigoTarifa = IVA_A_CODIGO_TARIFA[iva];
-  if (!codigoTarifa) {
-    throw new BusinessError(
-      "iva_invalido",
-      `El porcentaje de IVA '${iva}' no es válido.`,
-      "Usa uno de: 0, 5, 12, 14, 15, exento, no_objeto.",
-      { iva },
-    );
-  }
-
   let codigoPrincipal = item.codigo ?? "";
   let descripcion = item.descripcion ?? "";
   let precioUnitario = item.precioUnitario ?? "";
+  let catalogo: Record<string, unknown> | null = null;
 
   if (item.codigo) {
     try {
       const res = await client.getProduct(token, item.codigo);
-      const producto = res.data ?? {};
-      descripcion = String(producto["descripcion"] ?? descripcion);
-      precioUnitario = String(producto["precio"] ?? precioUnitario);
+      catalogo = res.data ?? {};
+      descripcion = String(catalogo["descripcion"] ?? descripcion);
+      precioUnitario = String(catalogo["precio"] ?? precioUnitario);
       codigoPrincipal = item.codigo;
     } catch (err) {
       if (err instanceof BusinessError) throw err;
@@ -259,6 +254,30 @@ async function resolveItem(
       "Cada ítem requiere `codigo` (en catálogo) o `descripcion` + `precioUnitario`.",
       "Envía el código del producto, o descripción y precio explícitos.",
       { item },
+    );
+  }
+
+  // Story 977 — prioridad del IVA del ítem:
+  //   1. `iva` explícito del item (decisión del LLM)
+  //   2. `iva` legible del catálogo: `ivaLegible` del producto resuelto por
+  //      `codigo`, o derivado de su `codigoTarifa` si el backend no lo trae
+  //   3. default "15" (tarifa general vigente)
+  // El schema NO aplica default a `iva`: omitirlo ≠ enviarlo explícito.
+  let iva = item.iva as string | undefined;
+  if (!iva && catalogo) {
+    const delCatalogo = catalogo["ivaLegible"] ?? CODIGO_TARIFA_A_IVA[String(catalogo["codigoTarifa"] ?? "")];
+    if (typeof delCatalogo === "string" && delCatalogo in IVA_A_CODIGO_TARIFA) {
+      iva = delCatalogo;
+    }
+  }
+  const efectivo = iva ?? "15";
+  const codigoTarifa = IVA_A_CODIGO_TARIFA[efectivo as keyof typeof IVA_A_CODIGO_TARIFA];
+  if (!codigoTarifa) {
+    throw new BusinessError(
+      "iva_invalido",
+      `El porcentaje de IVA '${efectivo}' no es válido.`,
+      "Usa uno de: 0, 5, 12, 14, 15, exento, no_objeto.",
+      { iva: efectivo },
     );
   }
 
