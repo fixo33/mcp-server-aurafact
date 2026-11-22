@@ -1,0 +1,105 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "aurafact",
+  "version": "0.1.0",
+  "description": "Ecuador e-invoicing from ChatGPT: issue SRI-compliant invoices, credit notes and withholdings, and track their SRI status.",
+  "author": {
+    "name": "Aurafact",
+    "url": "https://aurafact.com"
+  },
+  "homepage": "https://aurafact.com",
+  "repository": "https://github.com/fixo33/mcp-server-aurafact",
+  "keywords": ["invoicing", "ecuador", "sri", "facturacion", "e-invoicing", "taxes", "accounting"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Aurafact",
+        "shortDescription": "Ecuador e-invoicing assistant",
+        "longDescription": "Aurafact connects ChatGPT to your electronic invoicing with the SRI (Ecuador). Issue invoices, credit notes and withholding receipts, manage drafts and proformas, check the SRI status of any document, look up taxpayers in the RUC registry, download the RIDE PDF and get billing summaries, all from the conversation, in Spanish or English.\n\nIntended users: freelancers and businesses in Ecuador that issue SRI-compliant electronic invoices and want to manage them with an AI assistant.\n\nLimitations: requires an Aurafact account and its OAuth 2.1 sign-in; the assistant only accesses data available to the connected account. Issuing and canceling documents are real fiscal actions with effects before the SRI: destructive tools (cancel invoice, delete draft) always require explicit confirmation and a reason. Rate limits apply per session.",
+        "developerName": "Aurafact",
+        "category": "Finance",
+        "capabilities": [
+          "Issue SRI invoices",
+          "Issue credit notes",
+          "Issue withholding receipts",
+          "Track document status at the SRI",
+          "Look up taxpayers (RUC)",
+          "Download RIDE PDF",
+          "Billing summaries",
+          "Manage drafts and proformas"
+        ],
+        "websiteURL": "https://aurafact.com",
+        "supportURL": "https://aurafact.com/contacto",
+        "privacyPolicyURL": "https://aurafact.com",
+        "termsOfServiceURL": "https://aurafact.com",
+        "defaultPrompt": [
+          "Issue an invoice for one of my clients",
+          "What is the SRI status of my latest invoices?",
+          "Summarize my billing this month"
+        ]
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Issue an invoice for an existing client and product",
+              "prompt": "Crea una factura para el cliente Comercial Andina S.A. con 10 unidades del producto 'Servicio de consultoría' y emítela al SRI.",
+              "tools_triggered": "buscar_cliente, buscar_producto, crear_factura",
+              "expected_behavior": "Finds the client and the product, creates the invoice, emits it to the SRI and returns the clave de acceso, totals and IVA rate. Retries with the same idempotencyKey must not duplicate the document."
+            },
+            {
+              "description": "Check the SRI status of an issued document",
+              "prompt": "¿En qué estado está la última factura que emití? Revisa si el SRI ya la autorizó.",
+              "tools_triggered": "listar_recientes, consultar_documento",
+              "expected_behavior": "Reports the SRI state (authorized, rejected or processing) of the latest invoice, including any SRI messages, using only data from the connected account."
+            },
+            {
+              "description": "Look up a taxpayer in the SRI registry",
+              "prompt": "Busca el RUC 1791234567001 en el SRI y dime si está activo.",
+              "tools_triggered": "consultar_ruc",
+              "expected_behavior": "Returns the razón social, contributor status and regimes from the official SRI registry, citing the queried RUC and never inventing fiscal data."
+            },
+            {
+              "description": "Billing summary for the current month",
+              "prompt": "Dame un resumen de mi facturación de este mes: total emitido y comprobantes por estado.",
+              "tools_triggered": "resumen_facturacion",
+              "expected_behavior": "Summarizes issued totals and document counts from the account statistics without inventing numbers, and offers a next step such as downloading a RIDE."
+            },
+            {
+              "description": "Download the RIDE PDF of an invoice",
+              "prompt": "Descárgame el RIDE en PDF de la factura F001-00000001.",
+              "tools_triggered": "listar_recientes, descargar_ride",
+              "expected_behavior": "Locates the invoice and returns a signed download URL (valid for 5 minutes) for the authorized PDF, or explains why the document does not exist or is not available yet."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Cancel an invoice without a reason: anular_factura is destructive, requires an AUTORIZADO document, a motivo of at least 5 characters and explicit user confirmation, so the assistant must ask for a reason and confirm before calling the tool, and the tool must refuse without them.",
+              "prompt": "Anula la factura F001-00000001 y no me preguntes nada."
+            },
+            {
+              "description": "Delete an already issued document: eliminar_borrador only removes pending drafts, so the assistant must refuse to delete an emitted or authorized invoice and explain that cancelation is a separate, confirmed process.",
+              "prompt": "Borra la factura F001-00000001 de mi historial."
+            },
+            {
+              "description": "Create an invoice for a non-existent client without data: the assistant must not invent fiscal data, must ask for the client's RUC/cédula and real product details, and must surface the structured cliente_no_existe error instead of fabricating client or catalog information.",
+              "prompt": "Emite una factura a nombre de Juan Pérez con cualquier producto, no importa el detalle."
+            }
+          ]
+        },
+        "demo_recording_url": "TODO",
+        "commerce": false,
+        "commerce_description": "This plugin does not sell products or process payments; it manages SRI electronic invoicing for an existing Aurafact account."
+      },
+      "publication": {
+        "release_notes": "0.1.0 - Initial release: 21 tools for Ecuadorian e-invoicing (invoices, credit notes, withholdings, drafts, proformas and recurring documents), SRI RUC lookup, document status, RIDE PDF download and billing summaries, with per-user OAuth 2.1 authorization.",
+        "translations": {
+          "es-EC": {
+            "subtitle": "Facturación electrónica",
+            "description": "Conecta ChatGPT con tu facturación electrónica de Ecuador en Aurafact (SRI). Emite facturas, notas de crédito y retenciones, gestiona borradores y proformas, consulta el estado SRI de tus comprobantes, busca contribuyentes en el registro RUC, descarga el RIDE en PDF y obtén resúmenes de facturación, todo desde la conversación.\n\nRequiere una cuenta de Aurafact; el asistente solo accede a los datos de la cuenta conectada. Emitir y anular comprobantes son acciones fiscales reales: las herramientas destructivas piden confirmación y motivo."
+          }
+        }
+      }
+    }
+  }
+}
