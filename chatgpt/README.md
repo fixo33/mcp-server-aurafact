@@ -10,6 +10,8 @@ en el formato **Agent Plugins** portable descrito en
 chatgpt/
 ├── plugin.json   # Metadatos del plugin (listing, review info, publicación)
 ├── mcp.json      # Declaración del servidor MCP remoto y su autenticación OAuth
+├── assets/
+│   └── icon.png  # Ícono principal (logo de la app, 500×500 PNG)
 └── README.md     # Este archivo (documentación; no forma parte del ZIP requerido)
 ```
 
@@ -118,7 +120,7 @@ que modificar este archivo y subir un ZIP nuevo. No incluir `test_credentials` n
 | `interface.privacyPolicyURL` | `https://aurafact.com` | Publicar una política de privacidad real (ej. `https://aurafact.com/privacidad`) y actualizar el campo. Hoy solo existe la home. |
 | `interface.termsOfServiceURL` | `https://aurafact.com` | Publicar términos de servicio reales y actualizar el campo. |
 | `interface.category` | `"Finance"` | Verificar contra el catálogo de categorías del dashboard; si no existe, usar `Productivity` o la categoría equivalente. |
-| Iconos (`logo`, `composerIcon`) | No declarados | El dashboard exige un ícono principal antes de la sumisión: añadir `assets/` con PNG/SVG cuadrado ≥48×48 (≤5 MiB) y referenciarlos, o subirlo en el portal. |
+| Iconos (`logo`, `composerIcon`) | `interface.icon: "assets/icon.png"` (500×500 PNG, 19 KB) | Resuelto: se usa el ícono de la app (`mobile_cliente_invoice/assets/app_icon.png`) incluido en `chatgpt/assets/icon.png` y referenciado en `interface.icon`. El schema base de Agent Plugins no valida este campo (namespace abierto), y el dashboard además pide subir el ícono manualmente antes de sumir: usa este mismo PNG. |
 | `author.email` | No incluido | Opcional; añadir si se quiere un contacto directo en el paquete. |
 
 Además, verificar en el dashboard que la **identidad de desarrollador verificada**

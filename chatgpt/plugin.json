@@ -14,6 +14,7 @@
     "com.openai": {
       "interface": {
         "displayName": "Aurafact",
+        "icon": "assets/icon.png",
         "shortDescription": "Ecuador e-invoicing assistant",
         "longDescription": "Aurafact connects ChatGPT to your electronic invoicing with the SRI (Ecuador). Issue invoices, credit notes and withholding receipts, manage drafts and proformas, check the SRI status of any document, look up taxpayers in the RUC registry, download the RIDE PDF and get billing summaries, all from the conversation, in Spanish or English.\n\nIntended users: freelancers and businesses in Ecuador that issue SRI-compliant electronic invoices and want to manage them with an AI assistant.\n\nLimitations: requires an Aurafact account and its OAuth 2.1 sign-in; the assistant only accesses data available to the connected account. Issuing and canceling documents are real fiscal actions with effects before the SRI: destructive tools (cancel invoice, delete draft) always require explicit confirmation and a reason. Rate limits apply per session.",
         "developerName": "Aurafact",
