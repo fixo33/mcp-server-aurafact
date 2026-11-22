@@ -15,9 +15,20 @@ chatgpt/
 └── README.md     # Este archivo (documentación; no forma parte del ZIP requerido)
 ```
 
-Para sumitir: comprime el contenido de esta carpeta (con `plugin.json` en la raíz del ZIP)
-y súbelo en **Plugins → Upload new or existing plugin**. El servidor MCP se conecta por
-separado en la pestaña **MCPs** del portal.
+Para sumitir hay **dos entradas equivalentes** que convergen en la misma revisión de OpenAI:
+
+1. **Portal de plugins (ZIP, formato Agent Plugins)**: comprime el contenido de esta carpeta
+   (con `plugin.json` en la raíz del ZIP) y súbelo en **Plugins → Upload new or existing plugin**
+   (<https://platform.openai.com/plugins>). Luego conecta el servidor MCP en la pestaña **MCPs**.
+2. **Dashboard de apps (formularios)**: en <https://platform.openai.com/apps-manage>, verifica tu
+   identidad (empresa o desarrollador individual) y completa las pestañas App Info (logo, video
+   demo, website, support, privacy, ToS), MCP Server (URL + verification token), Testing (≥5 casos
+   + negativos), Global (localización/países) y Submit (release notes + compliance checks).
+   No pide ZIP: los datos se ingresan en los formularios y coinciden 1:1 con `plugin.json`/`mcp.json`.
+
+Nota: las **Screenshots** (1–4 capturas de 706×400–860 px, una en retina) solo aplican si la app
+tiene *widget visual* dentro del chat (recursos `text/html+skybridge`); Aurafact no tiene widget,
+así que no aplica salvo que se agregue uno en el futuro.
 
 ---
 

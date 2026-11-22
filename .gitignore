@@ -3,4 +3,7 @@ dist/
 coverage/
 .env
 .env*.local
+.env*.deploy
 *.log
+
+deploy-prod.sh

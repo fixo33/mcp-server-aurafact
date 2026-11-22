@@ -119,7 +119,9 @@ deploy_app
 #      Si más adelante se usa un namespace de dominio propio (ej. com.aurafact),
 #      hay que verificar el dominio por DNS y actualizar el "name" de server.json.
 #
-# 2) Portal de plugins de OpenAI (https://platform.openai.com/plugins):
+# 2) Portal de plugins de OpenAI (https://platform.openai.com/plugins) o
+#    dashboard de apps (https://platform.openai.com/apps-manage — flujo por
+#    formularios, sin ZIP; mismos datos que chatgpt/plugin.json):
 #    - Comprimir el contenido de mcp-server-aurafact/chatgpt/ (plugin.json + mcp.json)
 #      en la raíz del ZIP y subirlo con "Upload new or existing plugin".
 #    - Resolver los findings automáticos de Metadata & Skills y del escaneo de tools.
