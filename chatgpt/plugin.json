@@ -31,8 +31,8 @@
         ],
         "websiteURL": "https://aurafact.com",
         "supportURL": "https://aurafact.com/contacto",
-        "privacyPolicyURL": "https://aurafact.com",
-        "termsOfServiceURL": "https://aurafact.com",
+        "privacyPolicyURL": "https://aurafact.com/politicas-de-privacidad",
+        "termsOfServiceURL": "https://aurafact.com/terminos-y-condiciones",
         "defaultPrompt": [
           "Issue an invoice for one of my clients",
           "What is the SRI status of my latest invoices?",
