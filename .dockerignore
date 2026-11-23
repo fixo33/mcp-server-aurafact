@@ -1,0 +1,26 @@
+# Dependencias (se instalan dentro de la imagen)
+node_modules/
+
+# Build local (se regenera en la imagen)
+dist/
+
+# Git
+.git/
+.gitignore
+
+# Secretos: NUNCA en el contexto de build
+.env
+.env.*
+!.env.example
+
+# Tests y documentación (no van en la imagen)
+test/
+*.test.ts
+README.md
+
+# Paquete de sumisión a ChatGPT (no pertenece a la imagen)
+chatgpt/
+
+# Registro MCP / editor
+server.json
+.vscode/

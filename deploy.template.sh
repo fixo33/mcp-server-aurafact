@@ -1,10 +1,15 @@
 #!/bin/bash
 set -euo pipefail
 
+ENV_FILE="${ENV_FILE:-.env.deploy}"
+
 # Cargar variables de entorno desde un archivo .env si existe
-if [ -f .env ]; then
-  echo "Cargando variables de entorno desde el archivo .env"
-  source .env
+if [ -f "$ENV_FILE" ]; then
+  echo "Cargando variables de entorno desde $ENV_FILE"
+  set -a
+  # shellcheck disable=SC1090
+  source "$ENV_FILE"
+  set +a
 fi
 
 # Verificar si las herramientas necesarias están instaladas

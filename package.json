@@ -4,6 +4,7 @@
   "description": "Servidor MCP (Streamable HTTP + OAuth 2.1) de facturación electrónica ecuatoriana de Aurafact",
   "type": "module",
   "private": true,
+  "packageManager": "pnpm@12.18.0",
   "engines": {
     "node": ">=22"
   },
