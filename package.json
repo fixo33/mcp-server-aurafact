@@ -1,6 +1,6 @@
 {
   "name": "mcp-server-aurafact",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Servidor MCP (Streamable HTTP + OAuth 2.1) de facturación electrónica ecuatoriana de Aurafact",
   "type": "module",
   "private": true,

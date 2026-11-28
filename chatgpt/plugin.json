@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-  "name": "aurafact",
-  "version": "0.1.0",
-  "description": "Ecuador e-invoicing from ChatGPT: issue SRI-compliant invoices, credit notes and withholdings, and track their SRI status.",
+  "name": "aurafact-invoice",
+  "version": "0.1.1",
+  "description": "Ecuador e-invoicing from ChatGPT: issue SRI-compliant invoices, manage drafts and proformas, and check tax status.",
   "author": {
     "name": "Aurafact",
     "url": "https://aurafact.com"
@@ -18,13 +18,11 @@
         "composerIcon": "./assets/icon.png",
         "brandColor": "#059669",
         "shortDescription": "Ecuador e-invoicing assistant",
-        "longDescription": "Aurafact connects ChatGPT to your electronic invoicing with the SRI (Ecuador). Issue invoices, credit notes and withholding receipts, manage drafts and proformas, check the SRI status of any document, look up taxpayers in the RUC registry, download the RIDE PDF and get billing summaries, all from the conversation, in Spanish or English.\n\nIntended users: freelancers and businesses in Ecuador that issue SRI-compliant electronic invoices and want to manage them with an AI assistant.\n\nLimitations: requires an Aurafact account and its OAuth 2.1 sign-in; the assistant only accesses data available to the connected account. Issuing and canceling documents are real fiscal actions with effects before the SRI: destructive tools (cancel invoice, delete draft) always require explicit confirmation and a reason. Rate limits apply per session.",
+        "longDescription": "Aurafact connects ChatGPT to your electronic invoicing with the SRI (Ecuador). Issue invoices, manage drafts and proformas, check document status at the SRI, look up Ecuadorian taxpayers by RUC or national ID, download RIDE PDFs and get billing summaries, in Spanish or English.\n\nIntended users: freelancers and businesses in Ecuador that issue SRI-compliant electronic invoices and want to manage them with an AI assistant.\n\nLimitations: requires an Aurafact account and OAuth 2.1 sign-in; the assistant only accesses data available to the connected account. Customer RUC/cédula identifiers are used only when needed for Ecuadorian tax records and SRI invoices. Invoice issuance and cancellation are real fiscal actions with effects before the SRI and require explicit user confirmation. Credit notes and withholding receipts are not supported in this release. Rate limits apply per session.",
         "developerName": "Aurafact",
         "category": "Finance",
         "capabilities": [
           "Issue SRI invoices",
-          "Issue credit notes",
-          "Issue withholding receipts",
           "Track document status at the SRI",
           "Look up taxpayers (RUC)",
           "Download RIDE PDF",
@@ -95,11 +93,12 @@
         "commerce_description": "This plugin does not sell products or process payments; it manages SRI electronic invoicing for an existing Aurafact account."
       },
       "publication": {
-        "release_notes": "0.1.0 - Initial release: 21 tools for Ecuadorian e-invoicing (invoices, credit notes, withholdings, drafts, proformas and recurring documents), SRI RUC lookup, document status, RIDE PDF download and billing summaries, with per-user OAuth 2.1 authorization.",
+        "countries": ["EC"],
+        "release_notes": "0.1.1 - Public release scope: 19 supported tools for Ecuadorian SRI invoice issuance, client and product management, draft and proforma workflows, recurring billing, taxpayer lookup, document status, RIDE downloads and billing summaries. Credit notes and withholdings are excluded until backend support is complete. Includes clearer Ecuador tax-ID handling and destructive draft-edit annotations.",
         "translations": {
           "es-EC": {
             "subtitle": "Facturación electrónica",
-            "description": "Conecta ChatGPT con tu facturación electrónica de Ecuador en Aurafact (SRI). Emite facturas, notas de crédito y retenciones, gestiona borradores y proformas, consulta el estado SRI de tus comprobantes, busca contribuyentes en el registro RUC, descarga el RIDE en PDF y obtén resúmenes de facturación, todo desde la conversación.\n\nRequiere una cuenta de Aurafact; el asistente solo accede a los datos de la cuenta conectada. Emitir y anular comprobantes son acciones fiscales reales: las herramientas destructivas piden confirmación y motivo."
+            "description": "Conecta ChatGPT con tu facturación electrónica de Ecuador en Aurafact (SRI). Emite facturas, gestiona borradores y proformas, consulta el estado de comprobantes, valida RUC/cédulas ecuatorianos en el registro público del SRI, descarga RIDE en PDF y consulta resúmenes de facturación.\n\nRequiere una cuenta de Aurafact; el asistente solo accede a los datos de la cuenta conectada. Los identificadores RUC/cédula se usan únicamente para fines fiscales ecuatorianos. Emitir y anular comprobantes tiene efectos reales ante el SRI y requiere confirmación explícita. Esta versión aún no permite emitir notas de crédito ni retenciones."
           }
         }
       }

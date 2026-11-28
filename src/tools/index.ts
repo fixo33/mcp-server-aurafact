@@ -4,12 +4,13 @@ import { BusinessError, type ToolDef, type ToolResult } from "./types.js";
 
 // re-exports que consume server.ts (ToolDef, BusinessError)
 export { BusinessError, type ToolDef, type ToolResult } from "./types.js";
-import { perfilEmisor } from "./perfil.js";import { buscarCliente, crearCliente } from "./clientes.js";
+import { perfilEmisor } from "./perfil.js";
+import { buscarCliente, crearCliente } from "./clientes.js";
 import { buscarProducto, crearProducto } from "./productos.js";
 import { consultarRuc } from "./sri.js";
 import { consultarDocumento, descargarRide, listarRecibidos, listarRecientes } from "./documentos.js";
 import { resumenFacturacion } from "./estadisticas.js";
-import { crearFactura, crearNotaCredito, crearRetencion, editarBorrador, emitirBorrador, eliminarBorrador } from "./emision.js";
+import { crearFactura, editarBorrador, emitirBorrador, eliminarBorrador } from "./emision.js";
 import { anularFactura } from "./anulacion.js";
 import { convertirProforma, crearProforma } from "./proformas.js";
 import { crearRecurrente } from "./recurrentes.js";
@@ -18,7 +19,7 @@ import { crearRecurrente } from "./recurrentes.js";
 export const SCOPES_ERROR_CODE = -32003;
 export const SCOPES_ERROR = "SCOPE_INSUFICIENTE" as const;
 
-/** Registro de tools (21 — Story 973 / 975 / 976); orden del catálogo. */
+/** Registro de tools publicadas (19); notas de crédito y retenciones se habilitarán cuando el backend las soporte. */
 export const ALL_TOOLS: ToolDef[] = [
   perfilEmisor,
   buscarCliente,
@@ -32,8 +33,6 @@ export const ALL_TOOLS: ToolDef[] = [
   descargarRide,
   resumenFacturacion,
   crearFactura,
-  crearNotaCredito,
-  crearRetencion,
   editarBorrador,
   emitirBorrador,
   eliminarBorrador,
@@ -48,8 +47,6 @@ export const WRITE_TOOLS = new Set([
   "crear_cliente",
   "crear_producto",
   "crear_factura",
-  "crear_nota_credito",
-  "crear_retencion",
   "editar_borrador",
   "emitir_borrador",
   "eliminar_borrador",

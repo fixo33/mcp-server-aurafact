@@ -16,10 +16,12 @@ const ctx: AuthContext = {
 const BASE = "http://api.test";
 
 describe("registro de tools (Story 973)", () => {
-  it("registra las 21 tools con nombre único y scopes requeridos (Story 976: +editar_borrador, +eliminar_borrador)", () => {
-    expect(ALL_TOOLS.length).toBe(21);
+  it("registra las 19 tools publicadas con nombre único y scopes requeridos", () => {
+    expect(ALL_TOOLS.length).toBe(19);
     const names = ALL_TOOLS.map((t) => t.name);
     expect(new Set(names).size).toBe(ALL_TOOLS.length);
+    expect(names).not.toContain("crear_nota_credito");
+    expect(names).not.toContain("crear_retencion");
     for (const tool of ALL_TOOLS) {
       expect(tool.requiredScopes.length).toBeGreaterThan(0);
       expect(tool.description).toBeTruthy();
@@ -33,8 +35,16 @@ describe("registro de tools (Story 973)", () => {
     expect(WRITE_TOOLS.has("emitir_borrador")).toBe(true);
     expect(WRITE_TOOLS.has("editar_borrador")).toBe(true);
     expect(WRITE_TOOLS.has("eliminar_borrador")).toBe(true);
+    expect(WRITE_TOOLS.has("crear_nota_credito")).toBe(false);
+    expect(WRITE_TOOLS.has("crear_retencion")).toBe(false);
     expect(WRITE_TOOLS.has("perfil_emisor")).toBe(false);
     expect(WRITE_TOOLS.has("consultar_ruc")).toBe(false);
+  });
+
+  it("marca editar_borrador como destructiva porque reemplaza todo el contenido", () => {
+    const editDraft = ALL_TOOLS.find((tool) => tool.name === "editar_borrador");
+    expect(editDraft?.annotations.destructiveHint).toBe(true);
+    expect(editDraft?.description).toContain("confirmación explícita");
   });
 });
 

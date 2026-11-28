@@ -7,12 +7,11 @@ export const consultarRuc: ToolDef = {
   name: "consultar_ruc",
   title: "Consultar contribuyente SRI / Query an Ecuador SRI taxpayer",
   description:
-    "Consulta el catastro del SRI (Ecuador) por RUC o cédula y devuelve razón social, estado del contribuyente y regímenes. " +
-    "Nunca infieras un RUC: usa esta tool para validar datos fiscales. " +
-    "Queries the SRI registry; never invent fiscal data.",
+    "Consulta el registro público de contribuyentes del SRI de Ecuador por RUC o cédula ecuatoriana. Estos identificadores fiscales se usan exclusivamente para validar razón social, estado y régimen tributario; no son SSN ni licencias. Nunca infieras un RUC: usa esta tool para validar datos fiscales. " +
+    "Queries Ecuador's public SRI taxpayer registry using an Ecuadorian RUC or national ID only to validate tax identity and status; never invent an identifier.",
   inputSchema: {
-    identificacion: z.string().min(10).max(13).describe("RUC (13) o cédula (10)."),
-    tipo: z.enum(["ruc", "cedula"]).optional().describe("Tipo si es conocido; por defecto se deduce de la longitud."),
+    identificacion: z.string().min(10).max(13).describe("Identificador fiscal ecuatoriano: RUC (13 dígitos) o cédula nacional (10 dígitos), usado para la consulta al registro público del SRI."),
+    tipo: z.enum(["ruc", "cedula"]).optional().describe("Tipo de identificador ecuatoriano, si se conoce; por defecto se deduce de la longitud."),
   },
   annotations: READ_ONLY_ANNOTATIONS,
   requiredScopes: ["sri:lookup"],

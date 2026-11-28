@@ -4,8 +4,7 @@ import type { ToolDef, ToolResult } from "./types.js";
 import { BusinessError, CODIGO_TARIFA_A_IVA, IVA_A_CODIGO_TARIFA, WRITE_ANNOTATIONS } from "./types.js";
 
 /**
- * `crear_factura` / `crear_nota_credito` / `crear_retencion` — scope
- * `invoices:write`. Pipeline de Story 973:
+ * `crear_factura` — scope `invoices:write`. Pipeline de Story 973:
  *  1. resuelve cliente (`identificacion` → GET /v1/clients/{id})
  *  2. resuelve ítems por `codigo` del catálogo (precio + codigoTarifa)
  *  3. resuelve el IVA del ítem (Story 977): explícito > catálogo
@@ -43,22 +42,22 @@ function numero(valor: string): number {
 /** Esquema del cliente (compartido por crear_factura y editar_borrador, Story 976). */
 const ClienteSchema = z
   .object({
-    identificacion: z.string().optional().describe("RUC (13) o cédula (10) si ya existe en el catálogo."),
+    identificacion: z.string().optional().describe("Identificador fiscal ecuatoriano: RUC (13 dígitos) o cédula nacional (10 dígitos), si el cliente ya existe en el catálogo."),
     tipoIdentificacion: z.string().length(2).optional(),
     razonSocial: z.string().optional(),
     direccion: z.string().optional(),
     email: z.string().email().optional(),
     telefono: z.string().optional(),
   })
-  .describe("Usa `identificacion` si ya existe; si no, envía los datos completos.");
+  .describe("Datos fiscales mínimos del cliente para el comprobante SRI. Usa el RUC/cédula ecuatorianos para localizar clientes existentes; para un cliente nuevo, incluye la identificación que corresponda al tipo de documento SRI (por ejemplo, pasaporte cuando aplique). No solicites identificadores para otros fines.");
 type ClienteArgs = z.infer<typeof ClienteSchema>;
 
 export const crearFactura: ToolDef = {
   name: "crear_factura",
   title: "Emitir factura electrónica / Issue an electronic invoice",
   description:
-    "Emite una factura electrónica (SRI Ecuador). La emisión es asíncrona: devuelve `claveAcceso` y `estado`; usa consultar_documento para verificar la autorización. Resuelve cliente por `identificacion` e ítems por `codigo` de catálogo (no infieras precios). Con `guardarBorrador: true` NO se envía al SRI: guarda un borrador (estado pendiente) que se emite luego con emitir_borrador. Confirma con el usuario si el monto supera su umbral habitual. " +
-    "Issues an Ecuador SRI invoice; async emission with idempotencyKey support. guardarBorrador=true saves as draft without SRI submission.",
+    "Emite una factura electrónica ante el SRI de Ecuador. La identificación del cliente, si se requiere, es la identificación fiscal que corresponda al tipo de documento SRI (por ejemplo, RUC o cédula ecuatorianos); se usa solo para la factura y no para verificar identidad fuera de ese fin. La emisión es asíncrona: devuelve `claveAcceso` y `estado`; usa consultar_documento para verificar la autorización. Resuelve cliente por datos fiscales e ítems por `codigo` de catálogo; no infieras identificadores ni precios. Con `guardarBorrador: true` NO se envía al SRI: guarda un borrador que se emite luego con emitir_borrador. Confirma la emisión con el usuario antes de enviarla. " +
+    "Issues an Ecuador SRI invoice. Customer identifiers are collected only as required for the selected SRI document type and used for that invoice. Never invent fiscal data; confirm before submission. guardarBorrador=true saves without sending to the SRI.",
   inputSchema: {
     cliente: ClienteSchema,
     items: z.array(ItemSchema).min(1).max(50),
@@ -68,7 +67,7 @@ export const crearFactura: ToolDef = {
       .boolean()
       .optional()
       .default(false)
-      .describe("true = guarda como borrador (pendiente, NO se envía al SRI); emítelo luego con `emitir_borrador`. Default false = emite directo."),
+      .describe("true = guarda como borrador (pendiente, NO se envía al SRI); emítelo luego con `emitir_borrador`. Default false = emite directo; pide confirmación explícita antes de ejecutar."),
     idempotencyKey: z.string().optional().describe("Evita duplicados en reintentos (cache 24 h)."),
   },
   annotations: { ...WRITE_ANNOTATIONS, idempotentHint: true },
@@ -118,83 +117,6 @@ export const crearFactura: ToolDef = {
       summary: body.guardarBorrador
         ? "Factura guardada como borrador (pendiente; NO enviada al SRI). Revisa su contenido y emítela con emitir_borrador cuando el usuario lo confirme."
         : "Factura emitida (asíncrona); usa consultar_documento para verificar la autorización.",
-      data: { emision: res.data ?? {} },
-    };
-  },
-};
-
-export const crearNotaCredito: ToolDef = {
-  name: "crear_nota_credito",
-  title: "Emitir nota de crédito / Issue a credit note",
-  description:
-    "Emite una nota de crédito asociada a un comprobante autorizado. Nota: el backend aún solo soporta tipoDocumento 01 (factura); el soporte 04/05 es pendiente. " +
-    "Issues a credit note; backend support for doc types 04/05 is pending.",
-  inputSchema: {
-    documentoReferencia: z.string().describe("Id o clave de acceso del comprobante de referencia."),
-    motivo: z.string().min(5).max(300).describe("Motivo de la nota (mínimo 5 caracteres)."),
-    items: z.array(ItemSchema).min(1).max(50),
-    idempotencyKey: z.string().optional(),
-  },
-  annotations: { ...WRITE_ANNOTATIONS, idempotentHint: true },
-  requiredScopes: ["invoices:write"],
-  async handler(args, ctx, client): Promise<ToolResult> {
-    const body = args as { documentoReferencia: string; motivo: string; items: ItemArgs[]; idempotencyKey?: string };
-    const items = await Promise.all(body.items.map((item) => resolveItem(ctx.token, item, client)));
-    const res = await client.emitInvoice(
-      ctx.token,
-      {
-        tipoDocumento: "04",
-        documentoReferencia: body.documentoReferencia,
-        motivo: body.motivo,
-        items,
-      },
-      body.idempotencyKey,
-    );
-    return {
-      summary: "Nota de crédito enviada (emisión 04/05 pendiente en el backend; documenta el resultado).",
-      data: { emision: res.data ?? {} },
-    };
-  },
-};
-
-export const crearRetencion: ToolDef = {
-  name: "crear_retencion",
-  title: "Emitir retención / Issue a withholding voucher",
-  description:
-    "Emite un comprobante de retención (tipo 07) asociado a un documento recibido. Soporte backend pendiente. " +
-    "Issues a withholding voucher (backend support pending).",
-  inputSchema: {
-    documentoReferencia: z.string().describe("Id del documento de referencia."),
-    retenciones: z
-      .array(
-        z.object({
-          codigo: z.string().describe("Código de retención SRI."),
-          porcentaje: z.string().regex(/^\d+(\.\d{1,6})?$/),
-          baseImponible: z.string().regex(/^\d+(\.\d{1,6})?$/),
-        }),
-      )
-      .min(1),
-    idempotencyKey: z.string().optional(),
-  },
-  annotations: { ...WRITE_ANNOTATIONS, idempotentHint: true },
-  requiredScopes: ["invoices:write"],
-  async handler(args, ctx, client): Promise<ToolResult> {
-    const body = args as {
-      documentoReferencia: string;
-      retenciones: Array<{ codigo: string; porcentaje: string; baseImponible: string }>;
-      idempotencyKey?: string;
-    };
-    const res = await client.emitInvoice(
-      ctx.token,
-      {
-        tipoDocumento: "07",
-        documentoReferencia: body.documentoReferencia,
-        retenciones: body.retenciones,
-      },
-      body.idempotencyKey,
-    );
-    return {
-      summary: "Retención enviada (soporte 07 pendiente en el backend).",
       data: { emision: res.data ?? {} },
     };
   },
@@ -298,8 +220,8 @@ export const editarBorrador: ToolDef = {
   name: "editar_borrador",
   title: "Editar un borrador guardado / Edit a saved draft",
   description:
-    "Edita un borrador existente (estado pendiente, NO emitido): reemplaza su contenido y recalcula totales. El borrador se reconstruye COMPLETO: envía cliente + items con el mismo shape de crear_factura (envía el contenido íntegro, no un delta). Solo sirve para borradores: un documento ya emitido o en el SRI devuelve 409 invalid_state. NO emite nada: tras editar, emite con emitir_borrador cuando el usuario lo confirme. " +
-    "Edits a saved draft (pendiente, not issued) with the same payload shape as crear_factura; does not issue it — use emitir_borrador afterwards.",
+    "Reemplaza el contenido COMPLETO de un borrador pendiente (NO emitido) y recalcula totales; no es una edición incremental y puede sobrescribir datos anteriores. Pide confirmación explícita al usuario antes de ejecutar. Usa identificadores solo como datos fiscales del cliente requeridos por el tipo de comprobante SRI. Un documento emitido no se puede editar. Esta acción no emite el borrador; después, usa emitir_borrador solo con confirmación expresa. " +
+    "Replaces all content in a pending, unissued draft and may overwrite prior data. Obtain explicit confirmation before calling. Customer identifiers are Ecuadorian tax IDs for SRI invoices, not SSNs or driver's licenses. This tool does not issue the draft.",
   inputSchema: {
     id: z
       .string()
@@ -309,7 +231,7 @@ export const editarBorrador: ToolDef = {
     formaPago: FormaPagoSchema.optional(),
     email: z.string().optional().describe("Si se envía, el RIDE se manda a este correo al autorizar la emisión."),
   },
-  annotations: { ...WRITE_ANNOTATIONS, idempotentHint: true },
+  annotations: { ...WRITE_ANNOTATIONS, destructiveHint: true, idempotentHint: true },
   requiredScopes: ["invoices:write"],
   async handler(args, ctx, client): Promise<ToolResult> {
     const body = args as {

@@ -10,7 +10,23 @@
             "type": "oauth",
             "client": {
               "mode": "dcr"
-            }
+            },
+            "baseScopes": [
+              "profile:read",
+              "clients:read",
+              "clients:write",
+              "products:read",
+              "products:write",
+              "invoices:read",
+              "invoices:write",
+              "invoices:cancel",
+              "proformas:read",
+              "proformas:write",
+              "recurring:read",
+              "recurring:write",
+              "sri:lookup",
+              "stats:read"
+            ]
           }
         }
       }

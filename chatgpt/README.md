@@ -103,7 +103,7 @@ Con los valores actuales no hace falta ninguno: se resuelven por discovery a par
 Metadatos del plugin en el formato portable (schema
 `https://agent-plugins.org/schemas/1.0.0/plugin.schema.json`). Contenido:
 
-- **Identidad raíz**: `name: "aurafact"`, `version: "0.1.0"`, `description`,
+- **Identidad raíz**: `name: "aurafact-invoice"`, `version: "0.1.1"`, `description`,
   `author`, `homepage`, `repository`, `keywords`.
 - **`extensions.com.openai.interface`**: listing visible en el directorio
   (`displayName: "Aurafact"`, `shortDescription` ≤ 30 caracteres, `longDescription`,
@@ -113,8 +113,8 @@ Metadatos del plugin en el formato portable (schema
   review inicial de un plugin con MCP, el `demo_recording_url` y la declaración de
   `commerce`. Los prompts de prueba están en español (idioma real de los usuarios); las
   descripciones, en inglés (idioma del equipo de review).
-- **`extensions.com.openai.publication`**: `release_notes` de la v0.1.0 y traducción al
-  español (`es-EC`) del listing.
+- **`extensions.com.openai.publication`**: `release_notes` de la v0.1.1 y traducción al
+  español (`es-EC`) del listing; el allowlist de publicación está limitado a Ecuador (`EC`).
 
 Los casos de prueba importados quedan **solo lectura** en el dashboard: para editarlos hay
 que modificar este archivo y subir un ZIP nuevo. No incluir `test_credentials` ni
@@ -131,6 +131,7 @@ que modificar este archivo y subir un ZIP nuevo. No incluir `test_credentials` n
 | `interface.privacyPolicyURL` | `https://aurafact.com/politicas-de-privacidad` | ✅ Resuelto: la política de privacidad real (actualizada con la sección de asistentes de IA/MCP). |
 | `interface.termsOfServiceURL` | `https://aurafact.com/terminos-y-condiciones` | ✅ Resuelto: página de términos y condiciones creada en el front (`(marketing)/terminos-y-condiciones/page.tsx`). |
 | `interface.category` | `"Finance"` | Verificar contra el catálogo de categorías del dashboard; si no existe, usar `Productivity` o la categoría equivalente. |
+| `publication.countries` | `["EC"]` | ✅ Restringido a Ecuador, mercado cubierto por el SRI y el soporte del producto. |
 | Iconos (`logo`, `composerIcon`) | `interface.logo` / `interface.composerIcon` → `./assets/icon.png` (500×500 PNG) + `brandColor` `#059669` | ✅ Resuelto: ícono de la app en `chatgpt/assets/icon.png`, declarado con los campos oficiales de la doc (`logo` y `composerIcon`, rutas con `./` según las path rules). El dashboard además pide subir el ícono manualmente antes de sumir: usa este mismo PNG. |
 | `author.email` | No incluido | Opcional; añadir si se quiere un contacto directo en el paquete. |
 

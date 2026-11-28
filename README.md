@@ -123,7 +123,7 @@ Flujo OAuth 2.1 (PKCE S256 obligatorio): `register → authorize → consent →
 
 ---
 
-## Tools v1 (21 - Story 973 / 975 / 976)
+## Tools v1.1 (19 publicadas)
 
 | Tool | Tipo | Scopes requeridos |
 |---|---|---|
@@ -139,10 +139,8 @@ Flujo OAuth 2.1 (PKCE S256 obligatorio): `register → authorize → consent →
 | `descargar_ride` | read | `invoices:read` (URL firmada 5 min) |
 | `resumen_facturacion` | read | `stats:read` |
 | `crear_factura` | write | `invoices:write` · resuelve cliente + catálogo · `idempotencyKey` - `guardarBorrador` (Story 975) |
-| `crear_nota_credito` | write | `invoices:write` · idempotente por documento+motivo |
-| `crear_retencion` | write | `invoices:write` |
 | `emitir_borrador` | write | `invoices:write` - encola un borrador guardado (pendiente) con `X-Idempotency-Key` (Story 975) |
-| `editar_borrador` | write | `invoices:write` - edita un borrador (pendiente, NO emitido); payload completo como `crear_factura`, recalcula totales (Story 976) |
+| `editar_borrador` | write · destructive | `invoices:write` - reemplaza el contenido completo de un borrador pendiente; exige confirmación explícita |
 | `eliminar_borrador` | write · destructive | `invoices:write` - soft-delete de un borrador pendiente (Story 976) · confirmar con el usuario |
 | `crear_proforma` | write | `proformas:write` |
 | `convertir_proforma` | write | `proformas:write` + `invoices:write` |
@@ -150,6 +148,8 @@ Flujo OAuth 2.1 (PKCE S256 obligatorio): `register → authorize → consent →
 | `anular_factura` | write · destructive | `invoices:cancel` · exige estado AUTORIZADO + motivo |
 
 Cada tool declara `annotations` (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`), descripción bilingüe (ES/EN), `inputSchema` con zod y errores estructurados (`code` + `codeName` + `message` + `remediation`): `cliente_no_existe`, `producto_no_existe`, `not_authorizable`, entre otros. El IVA se expresa legible (`0`, `5`, `12`, `14`, `15`, `exento`, `no_objeto`) y se traduce internamente a `codigoTarifa` del SRI. La emisión acepta `idempotencyKey` (cache 24 h en server + header `X-Idempotency-Key` al REST) para que los reintentos no dupliquen.
+
+Las notas de crédito y retenciones no se exponen todavía: se habilitarán cuando el backend soporte esos tipos de comprobante de extremo a extremo.
 
 ### Resources y prompts
 

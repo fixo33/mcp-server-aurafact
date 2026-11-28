@@ -2,12 +2,12 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.fixo33/mcp-server-aurafact",
   "title": "Aurafact",
-  "description": "Issue Ecuadorian SRI e-invoices, credit notes and withholdings from AI assistants.",
+  "description": "Issue Ecuadorian SRI e-invoices and manage drafts from AI assistants.",
   "repository": {
     "url": "https://github.com/fixo33/mcp-server-aurafact",
     "source": "github"
   },
-  "version": "0.1.0",
+  "version": "0.1.1",
   "remotes": [
     {
       "type": "streamable-http",

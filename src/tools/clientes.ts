@@ -8,12 +8,13 @@ export const buscarCliente: ToolDef = {
   name: "buscar_cliente",
   title: "Buscar cliente / Search a client",
   description:
-    "Busca clientes del emisor por texto (fuzzy de razón social) o por identificación exacta. " +
+    "Busca clientes del emisor por razón social o por RUC/cédula ecuatoriana exactos. " +
+    "RUC y cédula son identificadores tributarios ecuatorianos; la identificación es opcional y solo se usa para localizar al cliente en el catálogo fiscal. " +
     "Devuelve los matches con su puntaje y campo encontrado. " +
-    "Search the issuer's clients by free text or exact ID, with match score.",
+    "Searches the issuer's clients by business name or Ecuadorian tax ID (RUC/cédula). The ID is optional and used only to locate a fiscal customer.",
   inputSchema: {
     texto: z.string().optional().describe("Texto libre de búsqueda (razón social)."),
-    identificacion: z.string().optional().describe("RUC (13) o cédula (10) exacta."),
+    identificacion: z.string().optional().describe("Identificador tributario ecuatoriano opcional: RUC (13 dígitos) o cédula (10 dígitos); no es un SSN ni una licencia."),
     limite: z.number().int().min(1).max(MAX_ITEMS).optional().default(MAX_ITEMS),
   },
   annotations: READ_ONLY_ANNOTATIONS,
@@ -46,11 +47,11 @@ export const crearCliente: ToolDef = {
   name: "crear_cliente",
   title: "Crear cliente / Create a client",
   description:
-    "Crea un cliente en el catálogo del emisor con sus datos fiscales. No infiere datos: usa consultar_ruc si falta información. " +
-    "Creates a client with its fiscal data.",
+    "Crea un cliente en el catálogo fiscal del emisor. La identificación se usa para comprobantes del SRI: RUC o cédula ecuatorianos, o el identificador admitido por el tipo de documento fiscal elegido (por ejemplo, pasaporte para tipo 06). No infiere datos: usa consultar_ruc si falta información y solicita solo los datos necesarios para facturar. " +
+    "Creates a fiscal customer for Ecuador SRI invoices. The identifier is used only for the SRI document type selected (for example, Ecuadorian RUC/cédula or passport where accepted), not for general identity verification. Never invent fiscal data.",
   inputSchema: {
-    tipoIdentificacion: z.string().length(2).describe("04 RUC, 05 cédula, 06 pasaporte, 07 consumidor final, 08 exterior."),
-    identificacion: z.string().describe("RUC (13) o cédula (10)."),
+    tipoIdentificacion: z.string().length(2).describe("Tipo de identificación tributaria ecuatoriana: 04 RUC, 05 cédula, 06 pasaporte, 07 consumidor final, 08 exterior."),
+    identificacion: z.string().describe("Identificación fiscal requerida por el tipo de comprobante SRI elegido: RUC (13 dígitos), cédula ecuatoriana (10 dígitos) u otro tipo admitido."),
     razonSocial: z.string().min(1),
     direccion: z.string().optional(),
     email: z.string().email().optional(),
