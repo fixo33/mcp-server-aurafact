@@ -131,7 +131,7 @@ que modificar este archivo y subir un ZIP nuevo. No incluir `test_credentials` n
 | `interface.privacyPolicyURL` | `https://aurafact.com/politicas-de-privacidad` | ✅ Resuelto: la política de privacidad real (actualizada con la sección de asistentes de IA/MCP). |
 | `interface.termsOfServiceURL` | `https://aurafact.com/terminos-y-condiciones` | ✅ Resuelto: página de términos y condiciones creada en el front (`(marketing)/terminos-y-condiciones/page.tsx`). |
 | `interface.category` | `"Finance"` | Verificar contra el catálogo de categorías del dashboard; si no existe, usar `Productivity` o la categoría equivalente. |
-| Iconos (`logo`, `composerIcon`) | `interface.icon: "assets/icon.png"` (500×500 PNG, 19 KB) | Resuelto: se usa el ícono de la app (`mobile_cliente_invoice/assets/app_icon.png`) incluido en `chatgpt/assets/icon.png` y referenciado en `interface.icon`. El schema base de Agent Plugins no valida este campo (namespace abierto), y el dashboard además pide subir el ícono manualmente antes de sumir: usa este mismo PNG. |
+| Iconos (`logo`, `composerIcon`) | `interface.logo` / `interface.composerIcon` → `./assets/icon.png` (500×500 PNG) + `brandColor` `#059669` | ✅ Resuelto: ícono de la app en `chatgpt/assets/icon.png`, declarado con los campos oficiales de la doc (`logo` y `composerIcon`, rutas con `./` según las path rules). El dashboard además pide subir el ícono manualmente antes de sumir: usa este mismo PNG. |
 | `author.email` | No incluido | Opcional; añadir si se quiere un contacto directo en el paquete. |
 
 Además, verificar en el dashboard que la **identidad de desarrollador verificada**
